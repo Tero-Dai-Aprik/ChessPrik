@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0B0B0D" />
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <title>Chess Rush — fast, fierce chess</title>
+  <meta name="description" content="Fast, fierce chess. Pass & play, online rooms with codes, and offline Bluetooth." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="nav">
+    <span class="brand"><img src="favicon.svg" alt="" />Chess Rush</span>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#get">Get it</a>
+      <a id="gh-nav" href="#" target="_blank" rel="noopener">GitHub</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div>
+        <h1>Chess at <em>full speed.</em></h1>
+        <p class="lead">Create a room, share the code, and play. Friends join with a player code, spectators watch with their own code. Or play on one screen, or offline over Bluetooth on Android.</p>
+        <div class="cta">
+          <a class="btn primary" href="play/">▶ Play web version</a>
+          <a class="btn" id="gh-hero" href="#" target="_blank" rel="noopener">View on GitHub</a>
+        </div>
+      </div>
+      <div class="board" id="board" aria-hidden="true"></div>
+    </section>
+
+    <section id="features" class="grid">
+      <article><h3>Pass &amp; Play</h3><p>Two players, one screen, with auto-flip. Works with no internet.</p></article>
+      <article><h3>Online rooms</h3><p>Just a short code. Separate player and spectator codes, with chat and reactions.</p></article>
+      <article><h3>Offline Bluetooth</h3><p>Two Android phones, no data needed. One hosts, one joins.</p></article>
+      <article><h3>Real chess</h3><p>Castling, en passant, promotion, clocks, draw offers, takebacks, PGN and FEN export.</p></article>
+    </section>
+
+    <section id="get" class="get">
+      <h2>Get it</h2>
+      <div class="cards">
+        <div class="card"><h3>Web</h3><p>Runs in any modern browser.</p><a class="btn primary" href="play/">Open the game</a></div>
+        <div class="card"><h3>Android APK</h3><p>Build it from source with GitHub Actions (Actions → Build Android APK).</p><a class="btn" id="gh-actions" href="#" target="_blank" rel="noopener">Open Actions</a></div>
+        <div class="card"><h3>Source code</h3><p>React + Vite + Socket.IO + Capacitor.</p><a class="btn" id="gh-repo" href="#" target="_blank" rel="noopener">Browse the repo</a></div>
+      </div>
+    </section>
+  </main>
+
+  <footer><span id="year"></span> Chess Rush · <span id="gh-note"></span></footer>
+  <script src="script.js"></script>
+</body>
+</html>

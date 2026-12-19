@@ -1,0 +1,36 @@
+{
+  "name": "chess-dark",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "server": "node server/index.js",
+    "dev:all": "concurrently -k \"npm:server\" \"npm:dev\"",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "test": "node tests/smoke.mjs",
+    "cap:sync": "cap sync android",
+    "build:firebase": "vite build && node scripts/prepare-firebase.mjs",
+    "deploy": "npm run build:firebase && npx firebase-tools deploy --only hosting"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.1",
+    "@capacitor/core": "^6.1.2",
+    "chess.js": "^1.0.0",
+    "express": "^4.19.2",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "socket.io": "^4.7.5",
+    "socket.io-client": "^4.7.5"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2",
+    "@vitejs/plugin-react": "^4.3.1",
+    "concurrently": "^8.2.2",
+    "typescript": "^5.5.4",
+    "vite": "^5.4.2"
+  }
+}

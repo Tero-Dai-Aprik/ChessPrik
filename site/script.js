@@ -1,6 +1,6 @@
 // ---- EDIT THIS ONE LINE after you push to GitHub ----
 // Example format: "https://github.com/your-username/chess-dark"
-const GITHUB_URL = "";
+const GITHUB_URL = "https://github.com/Tero-Dai-Aprik";
 // -----------------------------------------------------
 
 (function () {

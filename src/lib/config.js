@@ -1,7 +1,8 @@
-// The server address is baked in at build time (VITE_SERVER_URL), so players only ever type a room code.
+const PRODUCTION_SERVER = "https://chess-aprik-server.onrender.com";
+
 export function getServerUrl() {
   if (import.meta.env.VITE_SERVER_URL) return import.meta.env.VITE_SERVER_URL;
-  return import.meta.env.DEV ? `http://${location.hostname}:3001` : location.origin;
+  return import.meta.env.DEV ? `http://${location.hostname}:3001` : PRODUCTION_SERVER;
 }
 
 export function getClientId(room) {

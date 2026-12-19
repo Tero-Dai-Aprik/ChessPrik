@@ -1,6 +1,7 @@
-// ---- EDIT THIS ONE LINE after you push to GitHub ----
-// Example format: "https://github.com/your-username/chess-dark"
-const GITHUB_URL = "https://github.com/Tero-Dai-Aprik";
+
+const GITHUB_URL = "https://github.com/Tero-Dai-Aprik/ChessPrik";
+const APK_DOWNLOAD_URL =
+"http://github.com/Tero-Dai-Aprik/ChessPrik/releases/download/v1.0.0/chess-rush.apk"
 // -----------------------------------------------------
 
 (function () {

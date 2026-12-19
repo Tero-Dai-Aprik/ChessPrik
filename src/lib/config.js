@@ -1,4 +1,4 @@
-const PRODUCTION_SERVER = "https://chess-aprik-server.onrender.com";
+const PRODUCTION_SERVER = "https://chess-rush-server.onrender.com";
 
 export function getServerUrl() {
   if (import.meta.env.VITE_SERVER_URL) return import.meta.env.VITE_SERVER_URL;

@@ -24,6 +24,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+        // Free servers sleep when idle; this ping starts waking it while the player is still in the lobby.
+    fetch(getServerUrl() + "/health", { mode: "no-cors" }).catch(() => {});
     const c = roomFromUrl(location.href);
     if (c) startOnline({ code: c });
     let handle = null;

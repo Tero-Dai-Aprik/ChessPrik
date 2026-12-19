@@ -1,6 +1,7 @@
-// ---- EDIT THIS ONE LINE after you push to GitHub ----
-// Example format: "https://github.com/your-username/chess-dark"
-const GITHUB_URL = "https://github.com/Tero-Dai-Aprik";
+
+const GITHUB_URL = "https://github.com/Tero-Dai-Aprik/ChessPrik";
+const APK_DOWNLOAD_URL =
+"http://github.com/Tero-Dai-Aprik/ChessPrik/releases/download/v1.0.0/chess-rush.apk"
 // -----------------------------------------------------
 
 (function () {
@@ -12,6 +13,12 @@ const GITHUB_URL = "https://github.com/Tero-Dai-Aprik";
     if (href) el.href = href;
     else el.style.display = "none"; // hide GitHub buttons until GITHUB_URL is set
   });
+  const apkEl = document.getElementById("apk-download");
+  if (apkEl) {
+    if (APK_DOWNLOAD_URL) apkEl.href = APK_DOWNLOAD_URL;
+    else apkEl.style.display = "none";
+  }
+
   const note = document.getElementById("gh-note");
   if (note && url) note.innerHTML = '<a href="' + url + '" target="_blank" rel="noopener">Source on GitHub</a>';
   document.getElementById("year").textContent = "© " + new Date().getFullYear();

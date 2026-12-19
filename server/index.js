@@ -16,7 +16,10 @@ const watchIndex = new Map(); // spectator code -> Room
 const CODE_RE = /^[A-Z0-9]{4,10}$/;
 
 const app = express();
-app.get("/health", (_req, res) => res.json({ ok: true, rooms: rooms.size }));
+app.get("/health", (_req, res) => {
+  res.set("Access-Control-Allow-Origin", "*");
+  res.json({ ok: true, rooms: rooms.size });
+});
 if (fs.existsSync(dist)) app.use(express.static(dist));
 app.use((_req, res) => {
   const index = path.join(dist, "index.html");

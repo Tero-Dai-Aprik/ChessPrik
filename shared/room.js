@@ -168,6 +168,41 @@ export class Room {
       this._broadcast(this._clockMsg());
     }
   }
+    _undo(c) {
+    if (!this._isPlayer(c)) return this._err(c, "Spectators cannot undo");
+    if (!this.hotseat) return this._err(c, "Undo is disabled in online rooms");
+    if (!this.hist.length) return;
+
+    this._settle();
+    const steps = this.hist.length >= 2 && this.seats.w && this.seats.b ? 2 : 1;
+    const keepLen = Math.max(0, this.hist.length - steps);
+    const kept = this.hist.slice(0, keepLen);
+
+    const rebuilt = new Chess(this.startFen);
+    const nextHist = [];
+    for (const h of kept) {
+      const applied = rebuilt.move({ from: h.from, to: h.to, promotion: h.promotion });
+      if (!applied) break;
+      nextHist.push({
+        san: applied.san,
+        from: applied.from,
+        to: applied.to,
+        promotion: applied.promotion,
+        fen: rebuilt.fen(),
+        color: applied.color,
+        captured: applied.captured,
+      });
+    }
+
+    this.chess = rebuilt;
+    this.hist = nextHist;
+    this.result = null;
+    this.offer = null;
+    this.rematch.clear();
+    this.lastClockSent = 0;
+    this._broadcast(this._snapshot());
+  }
+
 
   _snapshot() {
     this._settle();

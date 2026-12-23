@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import QRCode from "qrcode";
+import { getServerUrl } from "../lib/config.js";
 import Board from "./Board.jsx";
 import MoveList from "./MoveList.jsx";
 import Piece from "./Piece.jsx";
@@ -75,7 +76,7 @@ export default function Game({ transport, mode, onExit }) {
     return (
       <div className="center-screen">
         <Logo size={64} />
-        {s.error ? <p className="err big">{s.error}</p> : unreachable ? <p className="err big">Can't reach the game server. Retrying…</p> : <p className="muted">Connecting…</p>}
+        {s.error ? <p className="err big">{s.error}</p> : unreachable ? <p className="err big">Waking up the game server — this can take up to a minute. Retrying…<br /><span className="small muted">{getServerUrl()}</span></p> : <p className="muted">Connecting…</p>}
         {transport.reconnect && <button className="btn" onClick={() => transport.reconnect()}>Reconnect</button>}
         <button className="btn ghost" onClick={onExit}>Back</button>
       </div>

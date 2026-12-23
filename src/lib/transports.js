@@ -109,3 +109,69 @@ export function createBtGuestTransport({ address }) {
   };
   return t;
 }
+import { chooseAiMove } from "../../shared/ai.js";
+
+export function createBotTransport({ tc = "unlimited", rating = 1200, mode = "medium", humanColor = "w", name = "You" } = {}) {
+  const aiColor = humanColor === "w" ? "b" : "w";
+  let currentRating = Math.max(400, Math.min(2400, Number(rating) || 1200));
+  let currentMode = mode;
+  let room;
+  let thinkTimer = null;
+  let closed = false;
+
+  const scheduleAiMove = (snap) => {
+    clearTimeout(thinkTimer);
+    if (closed || !snap || snap.result || snap.turn !== aiColor) return;
+    thinkTimer = setTimeout(() => {
+      if (closed || !room) return;
+      const move = chooseAiMove(snap.fen, currentRating);
+      if (!move) return;
+      room.receive("ai-bot", { type: "move", from: move.from, to: move.to, promotion: move.promotion });
+    }, 300);
+  };
+
+  return {
+    kind: "bot",
+    start(onMsg, onStatus) {
+      closed = false;
+      room = new Room({ code: "BOT", tc, hotseat: true });
+
+      const humanSend = (obj) => {
+        if (closed) return;
+        if (obj?.type === "sync") scheduleAiMove(obj);
+        onMsg(obj);
+      };
+
+      room.join("human", humanSend, { name });
+      room.join("ai-bot", () => {}, { name: `AI (${currentRating})` });
+
+      if (humanColor === "b") {
+        room.seats.w = "ai-bot";
+        room.seats.b = "human";
+      } else {
+        room.seats.w = "human";
+        room.seats.b = "ai-bot";
+      }
+
+      onStatus("connected");
+      room.receive("human", { type: "sync" });
+    },
+    send(m) {
+      if (closed || !room || !m) return;
+      if (m.type === "undo" && currentMode !== "easy") {
+        onMsg({ type: "error", message: "Undo is only enabled in Easy mode." });
+        return;
+      }
+      room.receive("human", m);
+    },
+    setBotConfig({ rating: nextRating, mode: nextMode } = {}) {
+      if (nextRating != null) currentRating = Math.max(400, Math.min(2400, Number(nextRating) || 1200));
+      if (nextMode === "easy" || nextMode === "medium" || nextMode === "hard") currentMode = nextMode;
+    },
+    close() {
+      closed = true;
+      clearTimeout(thinkTimer);
+      if (room) room.destroy();
+    },
+  };
+}

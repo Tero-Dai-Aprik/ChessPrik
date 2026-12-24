@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import App from "../App.jsx";
 import "./bots.css";
+import { chooseMove, posKey } from "./engine.js";
 
 const mk = (name, rating, depth, time, noise = 0, blunder = 0, extra = {}) => ({ name, rating, depth, time, noise, blunder, ...extra });
 const hero = (name, about, style, book) => mk(name, "Max", 20, 2500, 8, 0, { about, style, book });
@@ -21,6 +22,42 @@ const HEROES = [
 ];
 const GLYPH = { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" };
 
+// Stable ids let each piece slide from its old square to its new one.
+function placePieces(history) {
+  const at = {};
+  let id = 0;
+  new Chess().board().flat().forEach((p) => p && (at[p.square] = { id: id++, type: p.type, color: p.color }));
+  for (const m of history) {
+    const piece = at[m.from];
+    delete at[m.from];
+    if (m.flags.includes("e")) delete at[m.to[0] + m.from[1]];
+    at[m.to] = { ...piece, type: m.promotion || piece.type };
+    const side = m.flags.includes("k") ? ["h", "f"] : m.flags.includes("q") ? ["a", "d"] : null;
+    if (side) {
+      const r = m.from[1];
+      at[side[1] + r] = at[side[0] + r];
+      delete at[side[0] + r];
+    }
+  }
+  return Object.entries(at).map(([sq, p]) => ({ ...p, sq })).sort((a, z) => a.id - z.id);
+}
+
+let audio;
+function beep(freq, len = 0.08) {
+  try {
+    audio ||= new AudioContext();
+    audio.resume();
+    const o = audio.createOscillator(), g = audio.createGain();
+    o.type = "triangle";
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.18, audio.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + len);
+    o.connect(g).connect(audio.destination);
+    o.start();
+    o.stop(audio.currentTime + len);
+  } catch {}
+}
+
 function BotGame({ bot, me, onExit }) {
   const game = useRef(new Chess()).current;
   const [, setTick] = useState(0);
@@ -31,32 +68,44 @@ function BotGame({ bot, me, onExit }) {
   const moves = game.history({ verbose: true });
   const last = moves[moves.length - 1];
 
+  function play(move) {
+    const m = game.move(move);
+    if (game.inCheck()) beep(880, 0.2);
+    else beep(m.captured ? 180 : 420);
+    redraw();
+  }
+
   useEffect(() => {
     if (over || turn === me) return;
-    const worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+    const job = { fen, bot, history: moves.map((m) => m.from + m.to), fens: moves.map((m) => m.before) };
     const start = Date.now();
-    let timer;
-    worker.onmessage = ({ data }) => {
-      timer = setTimeout(() => { game.move(data); redraw(); }, Math.max(0, 500 - (Date.now() - start)));
+    let worker, timer, guard, done = false;
+    const reply = (move) => {
+      if (done) return;
+      done = true;
+      clearTimeout(guard);
+      timer = setTimeout(() => play(move), Math.max(0, 600 - (Date.now() - start)));
     };
-    worker.postMessage({
-      fen, bot,
-      history: moves.map((m) => m.from + m.to),
-      fens: moves.map((m) => m.before),
-    });
-    return () => { worker.terminate(); clearTimeout(timer); };
+    // If the background worker can't run on this device, think on the main thread instead.
+    const fallback = () => reply(chooseMove({ ...job, bot: { ...bot, time: 700 }, seen: job.fens.map(posKey) }));
+    try {
+      worker = new Worker(new URL("./worker.js", import.meta.url), { type: "module" });
+      worker.onmessage = ({ data }) => reply(data);
+      worker.onerror = fallback;
+      worker.postMessage(job);
+      guard = setTimeout(fallback, bot.time + 3000);
+    } catch {
+      guard = setTimeout(fallback, 50);
+    }
+    return () => { done = true; worker?.terminate(); clearTimeout(timer); clearTimeout(guard); };
   }, [fen]);
 
   const targets = sel ? game.moves({ square: sel, verbose: true }) : [];
-  function click(sq, piece) {
+  function click(sq) {
     if (over || turn !== me) return;
     const hit = targets.find((m) => m.to === sq);
-    if (hit) {
-      if (hit.promotion) return setPromo(hit);
-      game.move({ from: sel, to: sq });
-      return redraw();
-    }
-    setSel(piece?.color === me ? sq : null);
+    if (hit) return hit.promotion ? setPromo(hit) : play({ from: sel, to: sq });
+    setSel(game.get(sq)?.color === me && sq !== sel ? sq : null);
   }
   function undo() {
     game.undo();
@@ -64,31 +113,60 @@ function BotGame({ bot, me, onExit }) {
     redraw();
   }
 
-  let squares = game.board().flatMap((row, r) => row.map((p, f) => ({ p, sq: "abcdefgh"[f] + (8 - r), dark: (r + f) % 2 })));
-  if (me === "b") squares = squares.reverse();
-  const status = game.isCheckmate() ? (turn === me ? "Checkmate. " + bot.name + " wins" : "Checkmate. You win!")
-    : over ? "Draw" : turn !== me ? bot.name + " is thinking…" : game.inCheck() ? "Check! Your move" : "Your move";
+  const files = me === "w" ? "abcdefgh" : "hgfedcba";
+  const ranks = me === "w" ? "87654321" : "12345678";
+  const spot = (sq) => ({ left: files.indexOf(sq[0]) * 12.5 + "%", top: ranks.indexOf(sq[1]) * 12.5 + "%" });
+  const taken = (color) => moves.filter((m) => m.color === color && m.captured).map((m) => GLYPH[m.captured] + "\uFE0E").join("");
+  const result = game.isCheckmate() ? (turn === me ? bot.name + " wins" : "You win!") : over ? "Draw" : null;
+  const bar = (name, info, color) => (
+    <div className={"cb-bar" + (!over && turn === color ? " cb-turn" : "")}>
+      <span className="cb-face">{name[0]}</span>
+      <div><b>{name}</b><small>{info}</small></div>
+      <span className="cb-taken">{taken(color)}</span>
+    </div>
+  );
 
   return (
     <div className="bot-page">
-      <h2>{bot.name} <small>{bot.rating}</small></h2>
-      <p className="bot-status">{status}</p>
-      <div className="bot-board">
-        {squares.map(({ p, sq, dark }) => (
-          <button key={sq} onClick={() => click(sq, p)} aria-label={sq}
-            className={["sq", dark ? "dk" : "lt", sel === sq && "sel", (last?.from === sq || last?.to === sq) && "last",
-              targets.some((m) => m.to === sq) && "dot", game.inCheck() && p?.type === "k" && p.color === turn && "check"].filter(Boolean).join(" ")}>
-            {p && <span className={"pc " + p.color}>{GLYPH[p.type] + "\uFE0E"}</span>}
-          </button>
+      {bar(bot.name, turn !== me && !over ? "Thinking…" : "Rating " + bot.rating, me === "w" ? "b" : "w")}
+      <div className="cb-board">
+        {[...ranks].flatMap((r) => [...files].map((f) => {
+          const sq = f + r;
+          const dark = (f.charCodeAt(0) + +r) % 2 === 0;
+          const target = targets.some((m) => m.to === sq);
+          const check = game.inCheck() && game.get(sq)?.type === "k" && game.get(sq).color === turn;
+          return (
+            <button key={sq} aria-label={sq} onClick={() => click(sq)}
+              className={["cb-sq", dark ? "cb-dk" : "cb-lt", (last?.from === sq || last?.to === sq) && "cb-last",
+                sel === sq && "cb-sel", target && (game.get(sq) ? "cb-take" : "cb-hint"), check && "cb-check"].filter(Boolean).join(" ")}>
+              {f === files[0] && <i className="cb-rank">{r}</i>}
+              {r === ranks[7] && <i className="cb-file">{f}</i>}
+            </button>
+          );
+        }))}
+        {placePieces(moves).map((p) => (
+          <span key={p.id} className={`cb-pc cb-${p.color}${p.sq === sel ? " cb-lift" : ""}`} style={spot(p.sq)}>
+            {GLYPH[p.type] + "\uFE0E"}
+          </span>
         ))}
+        {(promo || result) && (
+          <div className="cb-over">
+            {result ? (
+              <>
+                <h2>{result}</h2>
+                <button onClick={() => { game.reset(); redraw(); }}>Rematch</button>
+              </>
+            ) : (
+              <div className="bot-row">
+                {["q", "r", "b", "n"].map((x) => (
+                  <button key={x} className="cb-promo" onClick={() => play({ from: promo.from, to: promo.to, promotion: x })}>{GLYPH[x] + "\uFE0E"}</button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
-      {promo && (
-        <div className="bot-row">
-          {["q", "r", "b", "n"].map((x) => (
-            <button key={x} onClick={() => { game.move({ from: promo.from, to: promo.to, promotion: x }); redraw(); }}>{GLYPH[x]}</button>
-          ))}
-        </div>
-      )}
+      {bar("You", game.inCheck() && turn === me ? "Check!" : turn === me && !over ? "Your move" : "Waiting", me)}
       <div className="bot-row">
         <button onClick={undo} disabled={!moves.some((m) => m.color === me)}>Undo</button>
         <button onClick={() => { game.reset(); redraw(); }}>New game</button>

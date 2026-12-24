@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Chess } from "chess.js";
 import App from "../App.jsx";
+import Piece from "../components/Piece.jsx";
 import "./bots.css";
 import { chooseMove, posKey } from "./engine.js";
 

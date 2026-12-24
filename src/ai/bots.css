@@ -1,0 +1,19 @@
+.bot-page { max-width: 480px; margin: 0 auto; padding: 16px; text-align: center; color: #fff; }
+.bot-page button, .bot-fab { font: inherit; color: #fff; background: #1D1D22; border: 1px solid #3A3A44; border-radius: 10px; padding: 10px 14px; cursor: pointer; }
+.bot-page button:disabled { opacity: .4; cursor: default; }
+.bot-page button.on, .bot-fab { background: #EF233C; border-color: #EF233C; font-weight: 700; }
+.bot-fab { position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 20; }
+.bot-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 12px 0; }
+.bot-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.bot-page .bot-card { display: flex; flex-direction: column; gap: 4px; border-left: 4px solid #EF233C; }
+.bot-board { display: grid; grid-template-columns: repeat(8, 1fr); border: 3px solid #EF233C; border-radius: 6px; overflow: hidden; }
+.bot-page .bot-board .sq { position: relative; aspect-ratio: 1; padding: 0; border: 0; border-radius: 0; display: grid; place-items: center; font-size: min(9.5vw, 44px); line-height: 1; }
+.bot-page .bot-board .lt { background: #B98A8F; }
+.bot-page .bot-board .dk { background: #6B1F2A; }
+.bot-page .bot-board .last { box-shadow: inset 0 0 0 99px rgba(250, 204, 21, .35); }
+.bot-page .bot-board .sel { box-shadow: inset 0 0 0 4px #FACC15; }
+.bot-page .bot-board .check { background: #EF233C; }
+.bot-board .dot::after { content: ""; position: absolute; width: 28%; height: 28%; border-radius: 50%; background: rgba(0, 0, 0, .45); }
+.pc.w { color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+.pc.b { color: #0B0B0D; text-shadow: 0 0 2px #fff; }
+.bot-moves { color: #9CA3AF; font-size: 13px; }

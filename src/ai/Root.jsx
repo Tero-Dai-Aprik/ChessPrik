@@ -147,7 +147,7 @@ function BotGame({ bot, me, onExit }) {
         }))}
         {placePieces(moves).map((p) => (
           <span key={p.id} className={`cb-pc cb-${p.color}${p.sq === sel ? " cb-lift" : ""}`} style={spot(p.sq)}>
-            {GLYPH[p.type] + "\uFE0E"}
+            <Piece type={p.type} color={p.color} />
           </span>
         ))}
         {(promo || result) && (
